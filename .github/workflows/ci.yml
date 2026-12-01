@@ -7,8 +7,6 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Read-only: this workflow checks out, builds and tests. It never writes to the
-# repository, so it must not inherit a write-capable default GITHUB_TOKEN.
 permissions:
   contents: read
 
@@ -17,120 +15,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
-    name: Build, Test & Counter-REA Benchmark (${{ matrix.os }}, Node ${{ matrix.node }})
+  test:
+    name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
-            node: 24
-          - os: macos-latest
+            node: 22
+          - os: ubuntu-latest
             node: 24
           - os: windows-latest
             node: 24
-          - os: ubuntu-latest
-            # Pinned to the declared engines floor (`^22.23.4 || >=24` in
-            # package.json) so CI proves the minimum supported Node rather than
-            # whatever the floating `22` alias resolves to on the day it runs.
-            node: "22.23.4"
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node.js ${{ matrix.node }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-      - name: TypeScript typecheck
-        run: npm run typecheck
+      # Real Lua 5.1-5.5 and LuaJIT runtimes for the equivalence tests.
+      - name: Install lupa
+        run: python -m pip install lupa
 
-      - name: Build dist & CLI
-        run: npm run build
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
 
-      # `files` is an allowlist, so a root `.npmignore` cannot filter inside an
-      # included directory — the negation in `package.json` is the only thing
-      # keeping BLA's own source maps (`tsconfig.json` sets `sourceMap` and
-      # `declarationMap`) out of the published tarball. Guard it, so a future edit
-      # that starts shipping them fails CI instead of the release.
-      - name: Assert the npm tarball ships no source maps
-        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
-        shell: bash
-        run: |
-          npm pack --dry-run --json | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>{const files=JSON.parse(s)[0].files.map((f)=>f.path);const leaked=files.filter((p)=>p.endsWith(".map")||p.endsWith(".tsbuildinfo")||p.includes(".test."));if(leaked.length>0){console.error("Unexpected files in the published package:",leaked);process.exit(1);}console.log("packed files:",files.length);});'
-
-      - name: Run unit & multi-format shield tests
-        if: matrix.os != 'ubuntu-latest' || matrix.node != 24
-        run: npm test
-
-      # The v8 coverage thresholds in vitest.config.ts were never evaluated:
-      # no job passed --coverage, so the floors could not fail a build. Run the
-      # same suite once with coverage on the primary leg instead of every leg.
-      - name: Run unit & multi-format shield tests with coverage floors
-        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
-        run: npm test -- --coverage
-
-      - name: CrackMe v6 seal (digest + fixture rebuild)
-        env:
-          CRACKME_V6_KEY: ${{ secrets.CRACKME_V6_KEY }}
-          CRACKME_V6_FLAG: ${{ secrets.CRACKME_V6_FLAG }}
-          CRACKME_V8_KEY: ${{ secrets.CRACKME_V8_KEY }}
-          CRACKME_V8_FLAG: ${{ secrets.CRACKME_V8_FLAG }}
-        run: npm run crackme:seal
-
-      - name: Run Counter-REA showcase benchmark
-        run: npm run benchmark
-
-      - name: Verify CLI doctor & update commands
+      - name: CLI smoke test
         shell: bash
         run: |
           node dist/cli.js --version
-          node dist/cli.js doctor --json
-          node dist/cli.js update --json
+          node dist/cli.js protect tests/fixtures/vm-style.lua -o out.lua --seed ci
+          node dist/cli.js verify tests/fixtures/vm-style.lua out.lua --run "python -P tests/helpers/run_lua.py lua51 run"
 
-      - name: Detect sibling REA checkout (optional)
-        id: rea
+      - name: Packed files contain no source maps or tests
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         shell: bash
         run: |
-          REA_CANDIDATE="${REA_ROOT:-$(dirname "$GITHUB_WORKSPACE")/rea}"
-          if [ -d "$REA_CANDIDATE/src" ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-            echo "root=$REA_CANDIDATE" >> "$GITHUB_OUTPUT"
-            echo "Sibling REA found at $REA_CANDIDATE"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "root=" >> "$GITHUB_OUTPUT"
-            echo "No sibling REA checkout — verify:rea / redteam:rea will skip with notice."
-          fi
-
-      - name: Verify REA constant alignment (skip if REA absent)
-        shell: bash
-        env:
-          REA_ROOT: ${{ steps.rea.outputs.root }}
-        run: |
-          if [ "${{ steps.rea.outputs.present }}" != "true" ]; then
-            echo "SKIP: npm run verify:rea (sibling REA not checked out alongside BLA)"
-            exit 0
-          fi
-          npm run verify:rea
-
-      - name: Empirical REA red-team (skip if REA absent)
-        shell: bash
-        env:
-          REA_ROOT: ${{ steps.rea.outputs.root }}
-        run: |
-          if [ "${{ steps.rea.outputs.present }}" != "true" ]; then
-            echo "SKIP: npm run redteam:rea (sibling REA not checked out alongside BLA)"
-            exit 0
-          fi
-          if [ ! -f "${REA_ROOT}/dist/go/GoBinaryImage.js" ]; then
-            echo "Building REA dist for red-team…"
-            (cd "$REA_ROOT" && npm install --ignore-scripts && npx tsc -p tsconfig.build.json)
-          fi
-          npm run redteam:rea
+          npm pack --dry-run --json | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>{const files=JSON.parse(s)[0].files.map((f)=>f.path);const bad=files.filter((p)=>p.endsWith(".map")||p.includes(".test.")||p.startsWith("tests/"));if(bad.length){console.error("unexpected files:",bad);process.exit(1)}console.log("packed files:",files.length)});'

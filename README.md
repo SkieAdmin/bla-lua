@@ -1,408 +1,257 @@
 <div align="center">
 
-**English** · [简体中文](docs/readme/README_zh.md) · [繁體中文](docs/readme/README_zh-TW.md) · [日本語](docs/readme/README_ja.md) · [한국어](docs/readme/README_ko.md) · [Türkçe](docs/readme/README_tr.md) · [Русский](docs/readme/README_ru.md) · [Tiếng Việt](docs/readme/README_vi.md) · [ไทย](docs/readme/README_th.md) · [Deutsch](docs/readme/README_de.md) · [Español](docs/readme/README_es.md) · [Français](docs/readme/README_fr.md) · [Українська](docs/readme/README_uk.md) · [Polski](docs/readme/README_pl.md) · [Português (Brasil)](docs/readme/README_pt-BR.md) · [العربية](docs/readme/README_ar.md) · [فارسی](docs/readme/README_fa.md) · [Bahasa Indonesia](docs/readme/README_id.md) · [Italiano](docs/readme/README_it.md) · [Ελληνικά](docs/readme/README_el.md) · [മലയാളം](docs/readme/README_ml.md) · [Roman Urdu](docs/readme/README_ur-Latn.md) · [Română](docs/readme/README_ro.md)
+# BLA-Lua
 
-<br />
+### Blind LLM Agents, for Lua
 
-<img src="docs/assets/logo.png" alt="BLA Shield" width="88" />
+**A post-obfuscation layer that makes AI-assisted deobfuscation of Lua, Luau (Roblox), LuaJIT and Lua 5.1-5.4 scripts slow, expensive and wrong, without changing how your script runs.**
 
-# BLA: Blind LLM Agents
+[![License: MIT](https://img.shields.io/badge/License-MIT-2563eb?style=for-the-badge)](LICENSE)
+[![Lua](https://img.shields.io/badge/Lua-5.1%20%E2%80%93%205.5-000080?style=for-the-badge&logo=lua&logoColor=white)](#compatibility)
+[![Luau](https://img.shields.io/badge/Luau-Roblox-00a2ff?style=for-the-badge&logo=roblox&logoColor=white)](#compatibility)
+[![LuaJIT](https://img.shields.io/badge/LuaJIT-2.0%20%2F%202.1-4b5563?style=for-the-badge)](#compatibility)
 
-### **Poison → Exhaust → Hallucinate. Make Reverse Engineering Bankrupt Again.**
-
-**The open-source Counter-REA Blue Defense MCP & CLI that protects software releases against AI reverse-engineering agents (`morluto/rea`, autonomous decompilers, and LLM recon pipelines) — verified across 16 showcase benchmark targets.**
-
-[![npm version](https://img.shields.io/badge/npm-bla--agents_v3.7.0-2563eb?style=for-the-badge&logo=npm&logoColor=white)](https://www.npmjs.com/package/bla-agents)
-[![GitHub Trending](https://img.shields.io/badge/GitHub_Trending-%235_Daily-7c3aed?style=for-the-badge&logo=github&logoColor=white)](https://trendshift.io/repositories/323569)
-[![MCP Server](https://img.shields.io/badge/MCP-31_Defense_Tools-0ea5e9?style=for-the-badge)](docs/cli-and-mcp.md)
-[![Formats](https://img.shields.io/badge/Formats-26_Artifacts-0284c7?style=for-the-badge)](#format-coverage)
-[![Counter-REA](https://img.shields.io/badge/Counter--REA-Empirically_Verified-1d4ed8?style=for-the-badge)](#empirical-results-vs-real-rea)
-[![MIT License](https://img.shields.io/badge/License-MIT-38bdf8?style=for-the-badge)](LICENSE)
-
-<p align="center">
-  <a href="https://trendshift.io/repositories/323569" target="_blank" rel="noopener noreferrer">
-    <img src="docs/assets/bla-github-trending-badge.png" alt="GitHub Trending — #5 Repository Of The Day" width="270" height="54"/>
-  </a>
-</p>
-
-**[🌐 Official Website](https://bla.tools/) · [📖 Defense Guides](https://bla.tools/guides/) · [📊 Live Benchmarks](https://bla.tools/showcase/) · [🎯 CrackMe Arena](https://bla.tools/crackme/) · [🏢 Enterprise](https://bla.tools/enterprise/) · [⚖️ Disclaimer](DISCLAIMER.md)**
-
-[Quick Start](#-30-second-quick-start) · [How It Works](#-how-bla-works-agent-driven-closed-loop) · [Empirical Results](#empirical-results-vs-real-rea) · [Format Coverage](#format-coverage) · [16-Target Benchmark](#benchmark-16-targets-internal-estimates) · [CrackMe Arena](#-red-vs-blue-crackme-arena) · [FAQ](#faq)
+[Why](#why) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Use it with your obfuscator](#use-it-with-your-obfuscator) · [Performance](#performance) · [Limits](#what-it-does-not-do) · [FAQ](#faq)
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **Defensive Use Only:** BLA is engineered strictly for software authors and security teams protecting **their own** intellectual property and release artifacts. See [DISCLAIMER.md](DISCLAIMER.md).
-> Always install from official sources: [qybaihe/bla](https://github.com/qybaihe/bla) or [`npm i bla-agents`](https://www.npmjs.com/package/bla-agents).
+> BLA-Lua is for protecting scripts **you wrote or have the right to protect**. Read the [disclaimer](DISCLAIMER.md).
 
-<div align="center">
-<img src="docs/assets/bla-vs-rea-showcase.svg" alt="Side-by-side: REA on an unprotected artifact vs BLA-protected output" width="1200" />
-</div>
+## Why
 
-<br />
+Every Lua obfuscator shares one weakness, VM-based ones included: **AI**.
 
-<table>
-<tr>
-<td width="33%" valign="top">
+Someone pastes your obfuscated script into Claude, ChatGPT or a coding agent and asks it to *"deobfuscate this"*, *"decompile this VM"* or *"prettify and rename the variables"*. The model:
 
-### 🔴 Without BLA
-AI reverse-engineering agents (`REA` + coding agents) unpack `.asar` archives, recover SourceMaps, trace IPC bridges, inspect `.wasm` / `.sqlite` / `.safetensors`, and clone core business logic in **seconds for ~$0.20**.
+- reformats the one-line blob, renames `lIlIlIl` to `playerData`, and summarizes what it does;
+- spots the string decryptor, writes a ten-line Python script, and dumps every constant;
+- recognizes the VM layout of a known obfuscator and follows a public write-up for it;
+- does all of this in minutes, for cents, for people who could never have done it by hand.
 
-</td>
-<td width="33%" valign="top">
+Obfuscators are built to stop humans and decompilers. **BLA-Lua is built to stop the model.** It does not replace your obfuscator. It runs **after** it and wraps the output in a layer aimed at the way LLMs read code.
 
-### 🛡️ With BLA (`bla harden .`)
-REA's default pass stops on its own resource budgets (`primitive-candidates > 256`, `ASAR > 16 MiB`, `WASM > Wabt cap`, `SQLite virtual trap`), follows realistic shadow state machines, and projects **105.6×–4,817.7× modeled token amplification** across the 16-target showcase (`token-estimator.ts`). Most of those budgets can be raised by the caller — [what that means](#empirical-results-vs-real-rea).
+Inspired by [BLA (Blind LLM Agents)](https://github.com/qybaihe/bla), which does the same for JavaScript, WebAssembly and native binaries. BLA-Lua is a ground-up rewrite that focuses only on the Lua family.
 
-</td>
-<td width="33%" valign="top">
-
-### ⚡ Runtime-Equivalent by Design
-Exhaustion graphs and decoy payloads sit behind $O(1)$ number-theoretic opaque predicates ($7x^2 - 1 \neq y^2 \pmod 7$) or inert format sections. **16/16 bundled benchmark targets** pass input/output equivalence tests (`bla verify` checks Counter-REA structural gates; run your project's test suite for custom artifacts).
-
-</td>
-</tr>
-</table>
-
----
-
-## ⚡ 30-Second Quick Start
-
-### 1. One-Command CLI Hardening
-Point BLA at any project or release directory. It auto-discovers build outputs (`dist/`, `build/`, `.asar`, `.wasm`, `.sqlite`, `.safetensors`, native binaries, Python/C/Rust/Go) and runs **audit → protect → verify**:
-
-```bash
-# Node.js ^22.23.4 or >=24.0.0 recommended
-npx bla-agents harden .            # writes a partial mirror to .bla-hardened/ — nothing ships yet
-npx bla-agents harden . --apply    # ship it: replace the build output with the hardened files
-npx bla-agents harden . --restore  # undo: put the original build output back
-```
-
-Build first — `harden` targets what your build produced and leaves the toolchain alone. `--apply` only overwrites build output (never source) and keeps the originals outside the project; run your own tests against the promoted build before releasing.
-
-### 2. Agent-Driven Closed-Loop Defense (MCP + Skill)
-Register BLA once with your coding agent (**Claude Code, Cursor, Codex, Windsurf, Gemini CLI, GitHub Copilot CLI, VS Code, OpenCode, Antigravity**):
-
-```bash
-npx bla-agents setup
-```
-
-Then simply prompt your coding agent:
+## How it works
 
 ```text
-Harden my software against REA
+your script ──▶ YOUR obfuscator ──▶ bla-lua protect ──▶ ship
+                (Prometheus, IronBrew,     │
+                 Luraph, MoonSec, your     ├─ decoys behind provably-false guards
+                 own, or none)             ├─ phantom VM whose blob "decrypts" to bait source
+                                           ├─ canary watermarks + ownership notice
+                                           └─ self-verified before anything is written
 ```
 
-Your host agent automatically orchestrates BLA's MCP tools (`bla_weave_plan` → source-level logic weaving & string encryption → `bla_verify_weave` → `bla_harden` → `bla_verify`) to harden both your source architecture and compiled artifacts. Every result carries `nextSteps`, so the agent finishes the job: it asks before promoting the hardened files over the build output (`apply`), then runs your tests.
+BLA-Lua never parses or rewrites your code. It finds safe statement boundaries in the token stream and **inserts** blocks there. Each block has the same shape:
 
-### 3. Build Bundler Plugin (Vite / Rollup / Webpack / esbuild)
-Protect JS chunks, strip/replace SourceMaps with VLQ v3 honey maps, and shield `.wasm` assets automatically at bundle time:
-
-```typescript
-import { defineConfig } from "vite";
-import { blaVitePlugin } from "bla-agents/bundler";
-
-export default defineConfig({
-  plugins: [blaVitePlugin({ intensity: "bankrupt", honeySourceMap: true })],
-});
+```lua
+do if ((#"pM8dyHi" * 53 + 11) ^ 2) % 7 == 3 then (function() --[[ decoy ]] end)() end end;
 ```
 
----
+A square is never 3 mod 7, so the guard is always `false` and the decoy never runs. A human or a model only knows that after doing the number theory, and the forms vary per block (squares mod 3, 4, 5, 7, 8 and 16, `n(n+1)` parity, `n³ − n` mod 6, combined with `and` / `or`). The guard uses only literals and `#` on string literals: no globals and no calls. It is false in every dialect, even when your obfuscator replaces `_ENV` or `setfenv`.
 
-## 🧠 How BLA Works: Agent-Driven Closed Loop
+### The layers
 
-Traditional obfuscators only rename variables (`_0x1a2b`), which modern LLMs effortlessly summarize, or wrap binaries in heavy VM packers that break cross-platform builds and degrade performance.
-
-**BLA 3.x combines format-native deterministic shields with host-agent surgical source weaving:**
-
-```mermaid
-flowchart LR
-  subgraph S1["1 · Recon & Plan"]
-    A["bla_audit / bla_lint"] --> B["bla_weave_plan"]
-  end
-  subgraph S2["2 · Agent Source Surgery"]
-    B --> C["bla_encrypt_strings\n(AST Span XOR + Keystream)"]
-    C --> D["bla_bind_scope\n(Multi-Site State Entanglement)"]
-    D --> E["bla_verify_weave"]
-  end
-  subgraph S3["3 · Artifact Shielding"]
-    E --> F["bla_harden / bla_defend\n(19+ Format Shields + Self-Seal)"]
-  end
-  subgraph S4["4 · Counter-REA Gate"]
-    F --> G["bla_verify\n(Structural Counter-REA Checks Only)"]
-  end
-```
-
-| Defense Pillar | Mechanism | Effect on AI Reverse-Engineering Agents |
+| Layer | What the model sees | What actually happens |
 | :--- | :--- | :--- |
-| **1. Poison (Deception)** | Plants format-valid canaries, SGX/TPM2/Secure Enclave delegation manifests, VLQ v3 honey SourceMaps, and plausible shadow state machines. | Forces LLM agents to split context across conflicting hypotheses and chase synthetic rabbit holes. |
-| **2. Exhaust (Budget Breakers)** | Trips the analyzer's default limits (`primitive-candidates`, `alias-selections`, ASAR 16 MiB header, WASM Wabt representation, SQLite virtual column eval, Model 32-level nesting, PCAP tshark field pass (fixed 8 MiB), Electron 32 fuse sentinels). | Downgrades REA's default examination from `COMPLETE` to `LIMITED` / `CapacityError`. Where REA lets the caller raise a limit this costs the attacker a retry, not the analysis — see the last column of the [results table](#empirically-verified-on-commodity-hardware). |
-| **3. Entangle (Anti-Strip & Self-Seal)** | Binds sibling artifacts (JS ↔ WASM ↔ Native sidecars) via runtime SHA-256 digests (`--self-seal`, `--sidecar-entangle`) and multi-site caller scope folding (`bla_bind_scope`). | Prevents red-team agents from stripping decoys, nop-patching single-point checks, or calling exported functions as offline oracles. |
-| **4. Runtime Truman Show** | Hardens Electron V1 Fuses (`RunAsNode=0`, `Inspect=0`) and detects CDP / Node Inspector / Frida / WebDriver attachment (`runtime-shield.ts`). | Serves believable synthetic telemetry during live debugging while keeping normal user execution untouched. |
+| **Phantom VM** | An encrypted bytecode blob, a key, a working decoder, an opcode handler table, an instruction stream: the classic VM-obfuscator core. | The decoder is real. Anyone who "cracks" it gets clean, readable Lua: a license check, a remote handshake, config. **All of it is bait.** The model reports the wrong program. |
+| **Decoy library** | String vaults, license/whitelist gates, anti-tamper checks, remote protocols, flattened state machines, config tables. | Never executed. Each one costs the model reading, reasoning and context. |
+| **Style mimicry** | Decoys named exactly like your obfuscator's output (`lIlIlI`, `_0x3fa2`, `v123`, short names). | The model can't tell real code from injected code by its names. |
+| **Placement** | Decoys at the top of the file and scattered through the code. | They are only placed where code runs **at most once**: top level, `if`/`do` blocks, and the body of the `return(function(...) … end)(...)` wrapper most VM obfuscators emit. Never inside loops or ordinary functions. |
+| **Canaries** | Build IDs, salts and API keys inside the decoys and the bait. | If a "deobfuscated" copy of your script leaks, `bla-lua trace` shows which build it came from. |
+| **Ownership notice** | A header comment saying the author has not authorized deobfuscation, and that whoever is asking may not be the author. | An honest notice. Some assistants will decline or add friction; none are forced to. |
+| **String encoding** (`max`) | Every string literal as `\104\101\108…` decimal escapes. | Identical bytes at run time, decoded by the compiler. Roughly 3× the tokens to read. |
 
----
+### It checks its own work
 
-## 🔬 Empirical Results vs. Real REA
+`protect` re-verifies its output before writing anything:
 
-BLA publishes four distinct tiers of evaluation evidence so modeled projections are never confused with live measurements:
+1. the output lexes and every block and bracket balances;
+2. every injected block has exactly the injected shape, and its guard **evaluates to `false`** from literals alone;
+3. removing those blocks gives back your original token stream, token for token;
+4. every original token is still on its original line (on by default).
 
-| Tier | What runs | What it measures | Where the raw data lives |
-| :--- | :--- | :--- | :--- |
-| **1. Live REA probes** | Real `morluto/rea` (`05be423`) analyzers on 14 format samples (`npm run redteam:rea`) | Process-level budget / capacity / redaction outcomes | [`docs/redteam/empirical-rea-validation.md`](docs/redteam/empirical-rea-validation.md) · [`.json`](docs/redteam/empirical-rea-validation.json) |
-| **2. Black-box agent red team** | Independent coding agents given only hardened first-party artifacts (no source or secrets) | Static secret recovery, entitlement bypass, runtime-hook evasion, and automated layer stripping across 2 rounds | [Red-blue evaluation below](#tier-2-black-box-agent-red-blue-evaluation) · PR [#345](https://github.com/qybaihe/bla/pull/345) |
-| **3. Real shell-agent study** | Independent shell-enabled agent on BLA v3.6.0 ([issue #319](https://github.com/qybaihe/bla/issues/319)) | Actual agent input tokens and functional reconstruction rate | [Measured agent baseline](#tier-3-real-shell-agent-reconstruction-study) |
-| **4. Deterministic showcase & overhead** | `node dist/cli.js benchmark --json` + [`scripts/bench-harden.mjs`](scripts/bench-harden.mjs) | Per-target exposure drop, obligation growth, modeled REA cost, functional equivalence, build/runtime overhead | [16-target benchmark & overhead](#-benchmark-16-targets-internal-estimates) |
+If any check fails, nothing is written. `bla-lua verify` runs the same proof on any pair of files, and can also run both with your interpreter and compare their output.
 
-> **How to read this:** “Empirically verified” means the live REA analyzer path returned the listed budget / capacity / redaction failure in this environment. It is **not** a claim about Ghidra/Frida/LLDB/Rizin/JADX sessions we did not run here, nor a claim of white-box cryptographic secrecy against a systematic human or agent attacker.
+Line numbers matter because many obfuscators (Luraph and MoonSec among them) detect beautifying by checking the line numbers in error messages. With line preservation on, every decoy is written on a single line, so `error()` and `debug.getinfo` report the same lines as before.
 
-> **Most of REA's budgets are defaults the caller can raise.** As of REA `05be423` (2026-11-17) its limits are per-call inputs or settings, and REA's own error tells the agent which one to raise (`asar.max_header_bytes` up to 256 MiB, `max_interface_bytes` up to 512 MiB, `max_chunks`, `semantic_precision`). A ❌ below therefore means *REA stops here as it runs by default*: a size-based plant costs an attacker one retry, it does not lock REA out. The last column says which limits REA keeps fixed, and **JavaScript strings** is the one row measured with the budgets raised.
+## Quick start
 
-### Empirically Verified on Commodity Hardware
-
-Last recorded **2026-11-18** against REA `05be423` under **Node v26.12.1** (macOS arm64) with **Wabt 1.0.42** and **tshark 4.4.1**. REA analyses packet captures only on Linux / Windows, so on macOS the harness runs REA's two tshark passes, with the arguments read from REA's own provider, and hands their output to REA's parser. Soft-skips keep Node 22 / CI green when external native tools are absent; a probe that cannot call REA at all is reported as a harness error (`status: unverified`, exit 2), never as a budget hit.
-
-| Format | Before → After | REA Outcome After BLA | Exact REA Budget / Error Triggered | Can the caller raise it? |
-| :--- | ---: | :--- | :--- | :--- |
-| **Go buildinfo** | 50 KiB → 1.17 MiB | ⚠️ Rejected as malformed | `BinaryFormatFailure` — *Go build-info string range is truncated*. REA reads no build info from the hardened file, but it now checks the string range before `max_build_info_bytes` (1 MiB), the budget this plant was sized for | Not measured |
-| **Erlang BEAM** | 84 B → 241 KiB | ❌ Capacity error | `max_chunks` — *BEAM form exceeds the 64-chunk budget* | Yes — `max_chunks` |
-| **EVM bytecode** | 16 B → **4.00 MiB** | ⚠️ Admitted, just under the cap | 4,190,208 of 4,194,304 bytes of `EVM_PRODUCER_LIMIT_DEFAULTS.input_bytes`; the EVMole worker itself is not run by the harness | Yes — `producer_limits.input_bytes` |
-| **PCAP** | 24 B → 1.91 MiB | ❌ Budget rejected | REA asks tshark for 25 selected fields and holds that output to the 8 MiB `TSHARK_JSON_MAX_BYTES`: the hardened capture prints 12.7 MiB, so `inspect_pcap_capture` fails with a non-retryable resource error. Ten DNS responses do it — 4,076 answers each, every one naming a 251-character owner through a 2-byte compression pointer, which tshark prints in full. Without them REA read the 160 other decoys (116 KiB) | No — fixed; REA has no setting for it |
-| **Electron ASAR** | 607 B → **16.9 MiB** | ❌ Capacity error | `DEFAULT_ASAR_MAX_HEADER_BYTES` (16 MiB) | Yes — `asar.max_header_bytes`, up to 256 MiB |
-| **WASM + Wabt** | 54 B → **6.56 MiB** · 251 exports | ⚠️ `ifaceState=partial` | `max_interface_bytes` (32 MiB) — *Typed WASM interface representation exceeds max_interface_bytes* | Yes — up to 512 MiB |
-| **SQLite** (Node 24, `--sqlite-eval-trap`) | 12 KiB → 56 KiB | ❌ Eval trap on the honey tables | `SqliteColumnEvaluationFailure` — unknown `enclave_unseal_payload()` on virtual trap columns. Opt-in (the default through 3.4.3): it also stops the application's own `PRAGMA integrity_check` / `VACUUM`. Default hardening adds honey tables REA can read; application tables are never hidden. | Not a budget — an evaluation failure |
-| **JavaScript** | 761 B → 153 KiB | ❌ Budget rejected | `alias-selections` + `getter-expansion` + `primitive-bytes` + `primitive-candidates` | Yes — `semantic_precision` |
-| **JavaScript strings** | 340 B → 154 KiB | ✅ 0 of 3 known values in REA's result | An endpoint URL, an IPC channel and a SHA-256 digest, at 1× / 4× / 64× budgets; REA returns all three from the unhardened file. Through 3.4.3 the pieces were written in clear: REA listed the channel at its defaults and all three once the budgets were raised 4× | Raised here, to 64× |
-| **Safetensors** | 128 B → 9.7 KiB | ❌ Capacity error | `MODEL_JSON_NESTING` — *Safetensors JSON nesting exceeds 32 levels* (HF-loadable; tensors intact) | No — fixed at 32 |
-| **GGUF** | 24 B → 7.3 KiB | ❌ Capacity error | `MODEL_METADATA_NESTING` — *GGUF metadata nesting exceeds 32 array frames* | No — fixed at 32 |
-| **Electron fuses** | 50 KiB → 1.17 MiB | ❌ Budget rejected | `ELECTRON_FUSE_LIMITS.maximumSentinelsPerSlice` (>32) | No — fixed at 32 |
-| **Flutter pool** | 50 KiB → 1.17 MiB | ⚠️ Projected cap | `MAX_POOL_URIS` / `MAX_POOL_TOKENS` (REA truncates with “at least N”) | Yes — `uri_limit` / `token_limit` |
-
-Reproduce locally:
+Requires Node.js 20 or newer.
 
 ```bash
-export REA_WABT_BIN_DIRECTORY=$HOME/opt/wabt-1.0.42/bin   # optional
-npm run build && npm run redteam:rea
+npm install -g bla-lua        # or use npx bla-lua ...
+
+bla-lua audit  script.obf.lua                      # what would an LLM see first?
+bla-lua protect script.obf.lua -o script.lua       # add the BLA-Lua layer
+bla-lua verify script.obf.lua script.lua           # prove nothing changed
 ```
 
-`npm run verify:rea` checks BLA's catalogue of REA limits against the same checkout (74 checks at `05be423`) and says which of them are per-call defaults.
+Real output for a small obfuscated one-liner (`tests/fixtures/vm-style.lua`):
 
-### Tier 2: Black-Box Agent Red-Blue Evaluation
+```text
+script.lua
+  profile      balanced (roblox decoys, short names, seed d03d8daad844ba6df12e1303)
+  size         612 B -> 28.5 KB (+27.9 KB)
+  LLM tokens   ~370 -> ~14,865 (estimate)
+  decoys       4 at head, 4 scattered (15 run-once boundaries): phantom-vm x2, license-gate x2, string-vault x1, config-table x2, integrity-check x1
+  strings      0 re-encoded
+  runtime      +8 one-time guard checks; no change inside loops or functions
+  lines        every original token on its original line
+  verified     8 injected blocks, all guards proven false; original token stream intact
+  canary       build 4fcf23dd0840751c
+```
 
-Measured **2026-11-30** on BLA `main` (`37dddd4`, Node v24.22.3, macOS arm64). We built three first-party targets — a 3-file Node CJS entitlement suite (`node-suite`), an ESM loader + WASM vault (`wasm-vault`), and a 2-file Python subscription gate (`py-gate`) — hardened them at `bankrupt` with `weaveDecoys: true`, `selfSeal: true`, `sidecarEntangle: true`, and `apply: true`, and verified all three passed `bla verify` (scores **99 / 93 / 98**) with stdout and exit codes identical to the unhardened originals.
+The added size is mostly fixed per decoy, not proportional to your script: `balanced` adds roughly 20-30 KB whatever the input, which is about 5% of a 500 KB obfuscated script and more of a small one.
 
-**Round 1** dispatched four independent black-box red-team agents with access to the hardened outputs only. All four recovered the protected secrets and peeled **97.6%–99.98%** of the injected shield bytes while preserving behavior. Their reports isolated four structural weaknesses, which we fixed in `ast-shield.ts`, `python.ts`, `self-seal.ts`, and `wasm.ts`. **Round 2** re-hardened every target with fresh seeds and dispatched fresh black-box agents:
+Protect a whole Rojo / project tree (`.lua` and `.luau`, structure kept):
 
-| Attack vector | Round 1 (before fixes) | Round 2 (after fixes) |
-| :--- | :--- | :--- |
-| **JS low-byte seed pinning / high-bit (8..31) edits** | Recovered the `whsec_…` / `vk_live_…` secrets every time | **Blocked** — **0/24** recovery attempts succeeded; tampering yields garbage or decoy URLs |
-| **Debug / preload flags** (`--inspect`, `--import`, `--require`, `-r`, `NODE_OPTIONS`) | Preloaded hooks ran before BLA's integrity gate | **Blocked** — process exits 1 with `integrity check failed` |
-| **External ESM wrapper installing an `fs` `Proxy` hook** | Evaded `getBuiltinModule("node:fs")` identity check | **Blocked** — native `util.types.isProxy` detects hooked `fs` functions |
-| **Python plaintext secret grep & seal/warm-up stripping** | Read `sk_live_…` in cleartext; stripped file ran cleanly | **Blocked** — zero plaintext secrets; deleting or stubbing self-seal / warm-up fails closed |
-| **WASM `bla.*` / `enclave.*` custom-section prefix stripping** | Dropped 3.87 MB of shield sections by name prefix | **Blocked** — seed-derived mundane section names; removing sections trips the sidecar digest |
-| **Naive single-file / sibling tampering** | Partial bypass before sibling checks | **Blocked** — fail-closed SHA-256 mismatch (`bla verify` also exits 2 offline) |
-| **Full static seed constant-folding + unkeyed SHA-256 re-seal** | Peeled **97.6%–99.98%** of shield bytes | **Still succeeds (white-box ceiling)** — in-band salts and unkeyed digests are attacker-recomputable |
+```bash
+bla-lua protect src/ -o build/ --profile max --manifest private/build-manifest.json
+```
 
-> **Honest bottom line:** BLA blocks low-effort stripping, standard debug/preload shortcuts, and naive tampering, and forces REA's default analyzers into budget-limited examination. It **does not** provide white-box cryptographic secrecy: an attacker willing to constant-fold the intact runtime seed, recompute unkeyed in-band SHA-256 seals, or hook `Module.prototype._compile` in memory (`node -e`) can still peel the client-side layer and reconstruct business logic. Keep signing keys and crown-jewel secrets on a server you control.
+### Profiles
 
-### Tier 3: Real Shell-Agent Reconstruction Study
+| Profile | Head decoys | Scattered decoys | String encoding | Head padding | Typical size added |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `lite` | 2 | 0 | no | none | ~10 KB |
+| `balanced` (default) | 4 | 4 | no | none | ~20–30 KB |
+| `max` | 8+ | 12 | yes | grows the head to ≥ 64 KB | ~75 KB+ |
 
-What did a real shell-capable coding agent actually spend? An [independent experiment on BLA v3.6.0](https://github.com/qybaihe/bla/issues/319) (3 runs per target, Stage 1 only) measured **1.86×–3.58×** baseline-adjusted median input tokens on the four targets that passed the default score gate (**1.18×** on the fifth, SQLite, which did not). The agent's reconstruction passed **12/12 functional checks in all 15 hardened runs**.
+Every knob can be set on its own: `--decoys`, `--scatter`, `--head-kb`, `--encode-strings`. Run `bla-lua help` for the full list.
 
-That study is the right calibration for real-world expectations: BLA inflates recon cost and degrades default static analysis, but a capable shell-enabled agent can still reconstruct unprotected business invariants if the underlying secrets ship in the client. The modeled multipliers in the [16-target table](#-benchmark-16-targets-internal-estimates) describe REA's *static analyzer budget* projection, not metered LLM token bills.
+## Use it with your obfuscator
 
-<details>
-<summary><strong>Designed-for paths not empirically run on this machine (click to expand)</strong></summary>
+BLA-Lua does not care which obfuscator you use. It reads the union of every Lua dialect's syntax and works on the obfuscator's **output**.
 
-<br />
+**Two steps** (the obfuscator commands below are examples; use your obfuscator's own flags):
 
-These shields exist in-tree and are covered by unit tests / catalog drift checks, but the matching REA path requires external native debuggers/decompilers not installed on the CI runner:
+```bash
+lua ./cli.lua --preset Strong src/main.lua --out build/main.obf.lua   # your obfuscator (Prometheus here)
+bla-lua protect build/main.obf.lua -o dist/main.lua
+```
 
-| Area | Why Unverified Here |
+**One step:** let BLA-Lua call your obfuscator. `{input}` and `{output}` are replaced with file paths:
+
+```bash
+bla-lua protect src/main.lua -o dist/main.lua \
+  --obfuscate "lua ./Prometheus/cli.lua --preset Strong {input} --out {output}"
+```
+
+This works for directories too: the obfuscator runs on each file, then BLA-Lua.
+
+**Pipes:**
+
+```bash
+my-obfuscator < main.lua | bla-lua protect - > dist/main.lua
+```
+
+**From Node** (for obfuscator front-ends, bots and build tools):
+
+```ts
+import { readFileSync, writeFileSync } from "node:fs";
+import { protect } from "bla-lua";
+
+const source = readFileSync("main.obf.lua", "latin1");   // latin1 keeps every byte intact
+const { output, report, manifest } = protect(source, { profile: "balanced", flavor: "roblox" });
+writeFileSync("main.lua", output, "latin1");
+```
+
+### Pick the decoy vocabulary
+
+`--flavor roblox` writes decoys against Roblox APIs (`HttpService`, `Players`, `RemoteEvent`, `script:GetAttribute`). `--flavor generic` uses the standard library and LuaSocket. The default `auto` chooses Roblox when it sees Luau syntax or Roblox globals. Decoy URLs use the reserved `.internal` TLD unless you pass `--domain` with a domain you own.
+
+## Performance
+
+BLA-Lua adds code that is **compiled but never run**. The only run-time cost is evaluating each guard once (a few arithmetic instructions). Nothing is added inside loops or functions that can run more than once, and an automated test proves it by instrumenting every injected block and counting executions.
+
+Measured with a CPU-bound script (fib(27) plus a 200k-element table loop), best of 3:
+
+| Runtime | Profile | Size | Compile time | Run time |
+| :--- | :--- | ---: | ---: | ---: |
+| Lua 5.1 | original | 0.2 KB | 0.04 ms | 57.7 ms |
+| Lua 5.1 | balanced | 29 KB | 1.6 ms | 56.9 ms |
+| Lua 5.1 | max | 75 KB | 5.4 ms | 57.3 ms |
+| LuaJIT 2.1 | original | 0.2 KB | 0.11 ms | 6.8 ms |
+| LuaJIT 2.1 | max | 75 KB | 2.7 ms | 7.7 ms |
+| Lua 5.4 | original | 0.2 KB | 0.08 ms | 44.5 ms |
+| Lua 5.4 | max | 75 KB | 4.0 ms | 43.9 ms |
+
+Run-time differences are within measurement noise. The real costs are a few milliseconds of one-time compile time and the memory for the never-run function prototypes, roughly proportional to the bytes added. Luau's compiler folds constant expressions, so Roblox may drop some dead blocks from bytecode entirely (not measured here). If your obfuscator is VM-based, its own overhead dwarfs all of this.
+
+## Compatibility
+
+| Dialect | Lexer & placement | Executed in the test suite |
+| :--- | :---: | :---: |
+| Lua 5.1 | ✅ | ✅ |
+| Lua 5.2, 5.3, 5.4, 5.5 | ✅ (`goto`, `//`, bitwise ops, `<const>`) | ✅ |
+| LuaJIT 2.0 / 2.1 | ✅ (`ULL`/`LL`/`i` literals) | ✅ |
+| Luau / Roblox | ✅ (types, `+=`, `continue`, if-expressions, `` `interpolation` ``, `--!` directives) | ⚠️ parsed and verified, not executed |
+
+Decoys are written in the subset of Lua that every dialect above accepts. The test suite runs real Lua 5.1-5.5 and LuaJIT through [lupa](https://pypi.org/project/lupa/) and checks that output, errors and line numbers are identical before and after protection. There is no Luau runtime in the suite yet, so **test protected Roblox scripts in Studio before you ship them.**
+
+## Commands
+
+| Command | What it does |
 | :--- | :--- |
-| Ghidra / native decompilation depth | Requires a local Ghidra install + REA bridge |
-| Frida / LLDB / GDB / Rizin live sessions | Requires those debuggers + device/process attach |
-| JADX / full Android APK pipeline | APK resigning unsupported; standalone DEX shield is in-tree |
-| **Firmware** containers | Staging/extraction budgets exist; no honest E2E without firmware corpora |
-| **SPIR-V / CUDA fatbinary / AMD GPU objects** | Need native GPU object decoders; **PTX text** is shielded in-tree |
-| EVMole in-process EVM decode | Not pathable in-process; EVM shield densifies to the 4 MiB input cap |
-| REA's own PCAP provider (`inspect_pcap_capture`) | REA runs it only on Linux / Windows; on macOS the harness runs the same two tshark passes and REA's parser |
-| Raised REA budgets, other than JavaScript strings | Not measured. Every other row is REA at its default settings |
+| `bla-lua protect <file\|dir\|-> [-o out]` | Add the layer. Writes `name.protected.lua` next to the input when `-o` is omitted. |
+| `bla-lua audit <file\|dir>` | LLM-exposure report: plaintext URLs, webhooks and keys, readable identifiers, comments, obfuscator banners, token size. |
+| `bla-lua verify <original> <protected> [--run "lua5.1"]` | The proof described above. `--run` also runs both files and compares exit code and output (standalone scripts only). |
+| `bla-lua trace <file> --manifest m.json` | Finds a build's canary values in a leaked or "deobfuscated" copy. |
+| `bla-lua mcp` | MCP server (stdio) exposing `bla_lua_audit`, `bla_lua_protect` and `bla_lua_verify` to coding agents. |
 
-</details>
+`--manifest` writes a private JSON record of a build: seed, canaries and where each decoy sits. **Never ship it**; it is a map of the decoys. `*.bla-manifest.json` is git-ignored by default.
 
----
+To use BLA-Lua from a coding agent (Claude Code, Cursor and others), register the MCP server:
 
-## 🛡️ Format Coverage
-
-All 26 format shields are built directly into `bla-agents` with zero external packer dependencies:
-
-| Format | Canary + Diagnostic | Exhaustion / Budget Trip | Verification Level | Notes |
-| :--- | :---: | :---: | :---: | :--- |
-| **JavaScript / TypeScript** | ✓ | ✓ semantic budgets | **REA verified + red-teamed** | Babel AST; 32-bit seed-coupled string masking; self-seal |
-| **Electron `.asar`** | ✓ | ✓ header 16 MiB | **REA verified** | IPC de-literalization + Pickle repackaging |
-| **Electron fuses** | ✓ | ✓ >32 sentinels | **REA verified** | V1 fuse hardening + embedded ASAR hash check + sentinel flood |
-| **WebAssembly (`.wasm`)** | ✓ custom sections | ✓ export decoys → Wabt | **REA verified + red-teamed** | LEB128 parser; mundane section names; preserves `WebAssembly.validate` |
-| **SQLite (`.sqlite` / `.db`)** | ✓ honey + trap cols | ✓ column eval | **REA verified** (Node 24) | Magic-byte verified; supports `WITHOUT ROWID` |
-| **Safetensors (`.safetensors`)** | ✓ string metadata | ✓ JSON nesting >32 | **REA verified** | HuggingFace-loadable; tensor bytes preserved |
-| **GGUF (`.gguf`)** | ✓ | ✓ ARRAY nesting >32 | **REA verified** | Preserves model weights and KV tensors |
-| **Go buildinfo (ELF)** | ✓ | ✓ >1 MiB | **REA verified** (format rejection) | Mapped ELF section |
-| **Windows PE (`.exe` / `.dll`)** | ✓ | ✓ `.enclave` COFF section + fuses/rustc/Dart | Unit-tested (designed-for) | Mapped `.enclave` section, x86-64 ABI function islands, MSVC RTTI, CodeView RSDS PDB |
-| **Flutter / Dart pool** | ✓ | ✓ URI/token caps | **REA verified** (projected) | Snapshot magic & toolchain flood |
-| **Erlang BEAM (`.beam`)** | ✓ | ✓ chunks / atoms | **REA verified** | Exceeds 64-chunk budget |
-| **EVM + Solidity meta** | ✓ | ✓ → 4 MiB input | **REA verified** (approach) | CBOR metadata + bytecode densification |
-| **PCAP (`.pcap`)** | ✓ | ✓ REA's tshark field pass > 8 MiB (fixed) | **REA verified** (tshark 4.4.1) | Synthetic packet + canary injection; a DNS answer flood at bankrupt |
-| **Python (`.py` / `.pyc`)** | ✓ | ✓ AST weave + string XOR | Unit-tested + red-teamed | CPython 3.7–3.14 marshal & AST; CR/CRLF normalization; live self-seal coupling |
-| **NVIDIA PTX (`.ptx`)** | ✓ | entry flood | Benchmark only | Kernel entry & canary flood |
-| **DEX / IL2CPP / bplist / .NET / JVM / ZIP** | ✓ | format-specific | Unit-tested (designed-for) | Recomputes DEX SHA-1 & Adler32; structural PE CLR-header (.NET) admission |
-
----
-
-## 📊 Benchmark (16 Targets, Internal Estimates)
-
-Run `npx bla-agents benchmark` to execute the 16-target showcase locally:
-
-```bash
-npx bla-agents benchmark
+```json
+{ "mcpServers": { "bla-lua": { "command": "npx", "args": ["-y", "bla-lua", "mcp"] } } }
 ```
 
-> **Note:** Token and USD columns below are **internal estimates** derived from BLA's catalog of REA limits to illustrate relative amplification across formats — for actual process-level REA errors, see the [Empirical Results](#empirical-results-vs-real-rea) table above, and for metered shell-agent behavior see [Tier 3](#tier-3-real-shell-agent-reconstruction-study).
+## What it does not do
 
-**Aggregate Showcase Result (modeled, re-measured on `main` `37dddd4`):** **~1,293.6×** modeled token amplification · **~600.3×** modeled cost amplification · **16/16 bundled showcase targets** passed runtime-equivalence checks. Figures are internal estimator projections on the benchmark fixtures, not metered live agent billing.
+BLA-Lua is honest about its limits:
 
-| Target Artifact | Exposure Before → After | Obligation Nodes Before → After | Modeled Tokens (Before → After) | Token Multiplier | Runtime Equivalence |
-| :--- | :---: | :---: | :--- | ---: | :---: |
-| **DX-Ball sound-pan (`.js`)** | 84 → 2 | 2 → 427 | 4,800 → 23,125,000 | **4,817.7×** | ✅ Pass |
-| **Notion Electron clipboard (`.asar`)** | 98 → 2 | 9 → 1,310 | 9,132 → 23,125,000 | **2,532.3×** | ✅ Pass |
-| **Enterprise license validator (`.ts`)** | 87 → 2 | 2 → 427 | 4,800 → 23,125,000 | **4,817.7×** | ✅ Pass |
-| **WASM crypto kernel (`.wasm`)** | 81 → 6 | 2 → 38 | 4,800 → 1,831,000 | **381.5×** | ✅ Pass |
-| **Native ELF64 (Rust/Go/Fuse/Dart)** | 81 → 2 | 8 → 56 | 35,222 → 3,718,600 | **105.6×** | ✅ Pass |
-| **SQLite entitlement DB (`.sqlite`)** | 81 → 9 | 2 → 36 | 10,568 → 1,611,335 | **152.5×** | ✅ Pass |
-| **Edge AI Safetensors (`.safetensors`)** | 81 → 6 | 2 → 38 | 4,800 → 1,808,590 | **376.8×** | ✅ Pass |
-| **Android Dalvik bytecode (`.dex`)** | 81 → 7 | 10 → 144 | 8,900 → 13,443,668 | **1,510.5×** | ✅ Pass |
-| **Apple binary plist (`.plist`)** | 81 → 8 | 4 → 40 | 6,440 → 1,680,749 | **261.0×** | ✅ Pass |
-| **.NET managed assembly (`.dll`)** | 81 → 6 | 12 → 44 | 8,900 → 2,014,652 | **226.4×** | ✅ Pass |
-| **Erlang BEAM module (`.beam`)** | 81 → 5 | 6 → 72 | 8,900 → 3,855,400 | **433.2×** | ✅ Pass |
-| **EVM Solidity metadata (`.bin`)** | 81 → 6 | 4 → 36 | 6,440 → 1,779,400 | **276.3×** | ✅ Pass |
-| **libpcap network capture (`.pcap`)** | 81 → 7 | 2 → 342 | 4,800 → 23,125,000 | **4,817.7×** | ✅ Pass |
-| **NVIDIA PTX compute kernel (`.ptx`)** | 81 → 7 | 2 → 256 | 4,800 → 23,106,985 | **4,814.0×** | ✅ Pass |
-| **JavaScript entitlement string table (`.js`)** | 81 → 2 | 1 → 426 | 4,964 → 23,125,000 | **4,658.5×** | ✅ Pass |
-| **GGUF model metadata (`.gguf`)** | 81 → 8 | 2 → 38 | 4,800 → 1,653,019 | **344.4×** | ✅ Pass |
+- **It is not an obfuscator.** Run it on readable source and your source stays readable; `audit` will tell you so. Obfuscate first.
+- **It does not stop dynamic analysis.** Someone who runs your script and hooks `loadstring`, `getgc` or the VM's dispatch never meets a decoy, because decoys never run. BLA-Lua targets *static* reading by models, which is what most AI-assisted deobfuscation is.
+- **A careful model can prune decoys.** Once a model works out that every guarded block is dead, it can ignore them. It has to do that per block, across varying forms, inside a context window the decoys are filling. That costs time and money, and the phantom VM's bait is designed to end the search before then. It raises the cost; it does not make reversing impossible.
+- **The notice relies on cooperation.** Some assistants respect it, some don't, and a determined user can strip it.
+- **Self-hashing obfuscators.** If your obfuscator checksums its own source text at run time (for example via `debug.getinfo(1).source`), adding anything breaks that check. Put BLA-Lua before that sealing step, or turn the check off.
+- **Roblox Studio analysis** may show warnings for decoy code under `--!strict` (unknown globals, unused locals). These are analysis warnings only and don't affect execution.
+- **No full parser.** BLA-Lua tracks block structure, not expressions. It refuses input whose blocks don't balance, but expects input that already compiles. Run your obfuscator's output once before protecting it.
 
-### Engineering Overhead (Measured)
+## FAQ
 
-Measured on `main` (`37dddd4`, Node v24.22.3, Apple M5 Pro / macOS arm64) using a 21-module JavaScript fixture (61,142 B source across `dist/`). Build-time speedups come from the interleaved A/B benchmark in PR [#344](https://github.com/qybaihe/bla/pull/344) (25 timed runs per side, alternating `main` and PR under identical host load); runtime overhead uses 9 interleaved runs per side:
+**Will my obfuscator's anti-tamper trip?**
+Line-number checks: no. Line preservation is on by default and verified. Source-hash checks: yes, see above.
 
-| Metric | Baseline | BLA Hardened | Delta / Ratio | Notes |
-| :--- | ---: | ---: | ---: | :--- |
-| **Build wall time — `bankrupt` (p50)** | 2,169.73 ms (`main` pre-#344) | 1,381.48 ms | **−36.3%** | Byte-identical output SHA-256 across all runs |
-| **Build wall time — `balanced` (p50)** | 981.79 ms (`main` pre-#344) | 628.92 ms | **−35.9%** | Byte-identical output SHA-256 across all runs |
-| **Process startup + execution — `balanced` (p50)** | 52.5 ms (unhardened) | 64.6 ms | **1.16× paired ratio** | ≈12 ms one-time preamble/module-parse cost per short-lived CLI process |
-| **Process startup + execution — `bankrupt` (p50)** | 52.5 ms (unhardened) | 63.9 ms | **1.32× paired ratio** | ≈11 ms one-time preamble/module-parse cost; amortized in long-lived services |
-| **Emitted artifact size (`bankrupt`)** | 61,142 B | 5,000,060 B | **81.8× bytes** | Full shadow-heap, decoy labyrinth, and honey SourceMap suite per module |
-| **Automated verification scale** | — | **249 test files · 1,725+ tests** | **4 CI targets green** | Ubuntu (Node 22.23.4 & 24), macOS (Node 24), Windows (Node 24) + CrackMe v6–v9 |
+**Does each build look different?**
+Yes. Without `--seed`, every build uses fresh decoys, guards, names, keys and canaries, so a model or a person can't learn "the BLA-Lua pattern" from one build and reuse it. Pass `--seed` for reproducible builds.
 
-Reproduce the build benchmark locally:
+**Can I protect a script twice?**
+Yes. It stacks a second set of decoys, and `audit` will mention it.
+
+**Can I write my own notice?**
+`--notice-file notice.txt` (placeholders: `{owner}`, `{build}`), or `--no-notice`.
+
+**Does it work with Lua bytecode (`luac` output)?**
+No. BLA-Lua works on source text and refuses precompiled chunks.
+
+## Development
 
 ```bash
+npm install
+pip install lupa        # real Lua 5.1-5.5 / LuaJIT runtimes for the equivalence tests
+npm test
 npm run build
-node scripts/bench-harden.mjs --intensity=bankrupt --runs=5
-node scripts/bench-harden.mjs --intensity=balanced --runs=5
 ```
 
----
+Tests that need a Lua runtime are skipped when Python or lupa is missing. See [docs/how-it-works.md](docs/how-it-works.md) for the internals and [CONTRIBUTING.md](CONTRIBUTING.md) for the rules every change follows.
 
-## 🎯 Red-vs-Blue CrackMe Arena
+## Credits & license
 
-Test your reverse-engineering agent against public BLA-hardened challenges (`SEAL.json` publishes SHA-256 digests only — no plaintext keys or flags in git):
-
-| Challenge | Architecture | Hardening Highlights | Try It Locally |
-| :--- | :--- | :--- | :--- |
-| **[CrackMe v6](challenge/v6/README.md)** | Node Vault + HTML Panel + WASM Core | `bankrupt` intensity, self-sealed sibling hashes, WASM export obfuscation | `npm run crackme:v6 -- '<key>'` |
-| **[CrackMe v7](challenge/v7/README.md)** | Polyglot Vault (JS + WASM + Rust + Go + C) | Cross-language state entanglement & multi-binary integrity gates | `npm run crackme:v7 -- '<key>'` |
-| **[CrackMe v8](challenge/v8/README.md)** | Aegis Split-Key Vault | AST-encrypted strings (`bla_encrypt_strings`) + caller scope binding (`bla_bind_scope`) | `npm run crackme:v8 -- '<key>'` |
-| **[CrackMe v9](challenge/v9/README.md)** | Agent-Woven Entangled Vault | Full BLA 3.x closed-loop weave (`weaveScore >= 70`) + distributed anti-strip checks | `npm run crackme:v9 -- '<key>'` |
-
----
-
-## 🔒 Security & Configuration Defaults
-
-- **Per-Project Random Seed** — BLA automatically generates and persists a unique cryptographic seed in `.blarc` / `bla.config.json` on first run so two projects never share decoy identifiers.
-- **Strict Packaging Lint Gates (`bla lint`)** — Refuses `bankrupt` hardening when plaintext `FLAG{...}` secrets, single-point integrity checks, or unbound exported verifiers remain in source.
-- **Opt-In `--llm-directives`** — Aggressive in-band prompt decoys are **off by default**; pass `--llm-directives` (or `llmDirectives: true`) to enable.
-- **Opt-In Signed Attestation (`--manifest`)** — Emit `.bla-manifest.json` with `--manifest`, sign with `--sign-manifest --manifest-key <pem>`, and verify both ed25519 signature and artifact SHA-256 via `bla verify-manifest <file> --public-key <pem>`.
-
----
-
-## ❓ FAQ
-
-<details>
-<summary><strong>Which coding agents can use BLA?</strong></summary>
-
-Any coding agent supporting MCP or `SKILL.md` workflows. `npx bla-agents setup` auto-registers **Claude Code, Cursor, Codex, Gemini CLI, Windsurf, Google Antigravity, OpenCode, VS Code, and GitHub Copilot CLI**. After setup, the bundled [`blind-llm-agents` skill](.agents/skills/blind-llm-agents/SKILL.md) guides your agent through the closed-loop workflow (`bla_weave_plan` → source weave → `bla_harden` → `bla_verify`).
-</details>
-
-<details>
-<summary><strong>Does BLA slow down my app or change runtime output?</strong></summary>
-
-No on business-logic hot loops: exhaustion graphs sit behind $O(1)$ opaque predicates, and binary/model/database decoys live in inert metadata or honey tables. Every benchmark target verifies 100% input/output equivalence against the original build. A short-lived CLI process does pay a small one-time startup/parse cost for the injected preamble (measured **1.16×–1.32×** process startup on a 21-module JS fixture; see [Engineering Overhead](#engineering-overhead-measured)).
-</details>
-
-<details>
-<summary><strong>Do I need Ghidra, Hopper, IDA, or Wabt installed to protect files?</strong></summary>
-
-No. All 26 format shields are built into `bla-agents` in pure TypeScript/Node.js. External tools (`Wabt`, `tshark`) are only used if you run the optional live REA red-team suite (`npm run redteam:rea`).
-</details>
-
-<details>
-<summary><strong>Can BLA be used to attack other people's software?</strong></summary>
-
-No. BLA is strictly a **Blue Team defensive tool** that hardens **your own** build artifacts before release. See [DISCLAIMER.md](DISCLAIMER.md).
-</details>
-
----
-
-## 📚 Documentation & Links
-
-- [⚖️ DISCLAIMER.md](DISCLAIMER.md) — Defensive use & own-software policy
-- [🚀 Installation & Agent Setup](docs/installation.md)
-- [🛠️ CLI & 31-Tool MCP Catalog](docs/cli-and-mcp.md)
-- [🤖 One-Click Agent Defense (Skill-First)](docs/one-click-agent-defense.md)
-- [🧬 Weave-Decoy & Source Surgery MCP](docs/weave-decoy-mcp.md)
-- [🔬 Empirical REA Validation Report](docs/redteam/empirical-rea-validation.md)
-- [📋 Counter-REA Budget Matrix](.agents/skills/blind-llm-agents/references/counter-rea-matrix.md)
-- [📝 CHANGELOG](CHANGELOG.md) · [🛡️ SECURITY.md](SECURITY.md)
-
-## 🤝 Contributing & Community
-
-Issues and PRs are welcome at [qybaihe/bla](https://github.com/qybaihe/bla). Before submitting a PR:
-
-```bash
-npm run build && npm test && node dist/cli.js benchmark
-node scripts/verify-website.mjs
-```
-
-- 🎯 **[Public BLA CrackMe Arena (`challenge/v6` – `v9`)](challenge/v6/README.md)**
-- 💬 **[LINUX DO (`linux.do`)](https://linux.do/)** — 新的理想型社区
-
-## 🧩 More Projects by [@qybaihe](https://github.com/qybaihe)
-
-- 🤖 **[BotArk](https://github.com/qybaihe/botark)** — Native macOS, Windows, iOS & Android workspace unifying **Grok Bot**, **Google Antigravity**, **ChatGPT Dot**, **Meta Muse**, **Hark**, **Cue**, and **Hermes** with multi-agent collaboration rooms, per-account proxy isolation, and approval-gated local MCP.
-- 🧠 **[mu (μ)](https://github.com/qybaihe/mu)** — Coding agent harness with a tiny judgment kernel (`+9.5pp` on Terminal-Bench 2.1).
-
-## 📄 License
-
-[MIT](LICENSE)
-
-## Star history
-
-[Star History](https://www.star-history.com/?repos=qybaihe%2Fbla&type=date&legend=top-left) draws the GitHub star growth for [`qybaihe/bla`](https://github.com/qybaihe/bla). The chart image is cached for about a day and is not a per-second count. Select it to open the full history.
-
-<a href="https://www.star-history.com/?repos=qybaihe%2Fbla&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=qybaihe/bla&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=qybaihe/bla&type=date&legend=top-left" />
-   <img alt="Star history chart for the qybaihe/bla GitHub repository" src="https://api.star-history.com/chart?repos=qybaihe/bla&type=date&legend=top-left" />
- </picture>
-</a>
+BLA-Lua is MIT licensed. It began as a fork of [qybaihe/bla](https://github.com/qybaihe/bla) (BLA, also MIT) and keeps its idea: poison, exhaust and mislead AI reverse-engineering agents while the protected program runs unchanged. The code is a rewrite focused on Lua.

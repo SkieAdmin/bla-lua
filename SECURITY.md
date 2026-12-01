@@ -1,14 +1,15 @@
-# Security Policy
+# Security policy
 
 ## Scope
 
-BLA (`bla-shield`) is a defensive software-protection toolkit. We take the functional integrity and safety of protected artifacts seriously.
+BLA-Lua is a defensive tool. Please report:
 
-## Reporting a Vulnerability
+1. **Behaviour changes:** a valid script that behaves differently after `bla-lua protect` (output, errors, line numbers, performance inside loops).
+2. **Verification gaps:** a protected file that `bla-lua verify` accepts although the original code was altered, or an injected block whose guard could be true.
+3. **Lexer or structure bugs** that make BLA-Lua misplace a block or reject valid Lua.
 
-If you discover:
-1. A bug where `bla protect` alters the runtime behavior or output of a valid target program,
-2. A vulnerability in BLA's `.asar`, `.wasm`, `.pyc`, ELF/Mach-O/PE, or ZIP parsers, or
-3. A bypass where an automated reverse-engineering agent recovers literal secrets without hitting BLA's resource-limit tripwires,
+## How to report
 
-please open a GitHub issue or security advisory on the repository with a minimal reproducible example.
+Open a GitHub issue or a private security advisory with a minimal script that reproduces the problem, the runtime (Lua 5.x, LuaJIT, Luau/Roblox) and the exact `bla-lua` command, including `--seed`.
+
+Reports of the form "an LLM still recovered my script" are welcome as issues, ideally with the prompt that worked. They help improve the decoys, but they are not vulnerabilities: see "What it does not do" in the README.

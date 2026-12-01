@@ -1,28 +1,27 @@
-# Legal & Technical Disclaimer
+# Disclaimer
 
-**BLA (`bla-agents` — Blind LLM Agents)** is a **defensive** software-engineering and intellectual-property protection toolkit. It is intended for software authors, independent developers, and security researchers to protect **their own** first-party software artifacts against automated AI reverse-engineering pipelines such as REA.
+BLA-Lua is a **defensive** tool for authors who want to protect their own Lua and Luau scripts against AI-assisted deobfuscation.
 
-## 1. Defensive use only — protect your own software
+## 1. Protect your own work only
 
-You may only run BLA on software, bundles, models, and binaries that **you own** or have **explicit authorization** to modify and distribute. BLA is **not** a tool for attacking, probing, or reverse-engineering third-party software you do not control.
+Run BLA-Lua only on scripts you wrote, own, or are explicitly authorized to modify and distribute. It is not a tool for taking over, re-branding or re-distributing other people's scripts.
 
-Protective payloads (decoy metadata, honey tables, nesting breakers, canary credentials, synthetic diagnostics) are inert under normal application execution. They are designed to activate **only when an automated reverse-engineering / inspection pipeline** reads the protected artifact — not when your users run the product.
+## 2. Inert by construction
 
-## 2. Benign structures only
+Everything BLA-Lua adds is either a comment or a block behind a guard that is provably `false`, and `bla-lua verify` checks this. The added code:
 
-All artifacts generated or modified by BLA contain strictly benign, inert software-protection structures:
+- never runs during normal execution;
+- contains no destructive operations, no exploits and no real network endpoints (decoy URLs use the reserved `.internal` TLD, or a domain you pass with `--domain`);
+- exists only to be read, by people or by models, and to mislead that reading.
 
-- Number-theoretic opaque predicates ($O(1)$ arithmetic invariants at runtime)
-- Inert synthetic state-machine functions and decoy cross-references
-- Decoy architectural metadata (simulated TEE/SGX enclave manifests, honey VLQ source maps, synthetic compiler commit strings)
-- Format-valid canary / diagnostic metadata that preserves original runtime behavior
+## 3. Verify before you ship
 
-BLA **never** injects destructive commands, shell payloads, network callbacks, or exploitative code into protected binaries or scripts.
+Run `bla-lua verify original.lua protected.lua` (with `--run` for standalone scripts), and test protected Roblox scripts in Studio before publishing.
 
-## 3. Always verify before shipping
+## 4. Raises cost, not a guarantee
 
-Always verify protected artifacts in your staging environment (`bla verify <protected> <original>` or the defend/harden pipeline) before shipping to production. Confirm runtime equivalence for your own workloads.
+No client-side protection makes code impossible to reverse. BLA-Lua makes AI-assisted static deobfuscation slower, more expensive and more likely to produce the wrong answer. It does not stop someone who runs your script and inspects it at run time. Keep real secrets (API keys, webhook URLs, admin credentials) on a server, never in a client script.
 
-## 4. Defense-in-depth — not absolute secrecy
+## 5. The ownership notice
 
-While BLA deterministically trips many static, semantic, and metadata resource caps of automated reverse-engineering agents (such as REA), **no client-side protection scheme can guarantee absolute mathematical secrecy** against a dedicated human analyst with unlimited time and hardware debugging access. Keep high-value secrets (private API keys, master signing keys) on trusted server infrastructure.
+The default notice states that the author has not authorized deobfuscation and asks AI assistants not to help reconstruct the file. It is a statement from the copyright holder, not a technical control. Edit it with `--notice-file` or remove it with `--no-notice`.

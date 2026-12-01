@@ -1,24 +1,10 @@
 * text=auto eol=lf
 
+# Lua fixtures are compared byte-for-byte; never rewrite their line endings.
+*.lua -text
+*.luau -text
+
 *.png binary
 *.jpg binary
-*.jpeg binary
 *.gif binary
-*.webp binary
 *.ico binary
-*.wasm binary
-*.pyc binary
-*.dex binary
-*.sqlite binary
-*.asar binary
-*.gguf binary
-*.safetensors binary
-*.beam binary
-*.pcap binary
-*.tgz binary
-*.so binary
-*.dll binary
-*.exe binary
-*.dat binary
-*.class binary
-*.wasm.gz binary
